@@ -33,6 +33,8 @@ The engine is this repository; your list of services, names and secrets stay in 
 
 `user:<account>` runs `sudo -n systemctl --user -M <account>@ ...`: list each exact command in sudoers, including the
 `show <unit> -p <properties>` one (see `PROPS` in `server.py`).
+Such a unit is asked for once an hour and after each action, because each call opens a login session that systemd may not
+close. In between, a service's state comes from its control group; a timer keeps its last known state.
 
 ## Alerts (systemd/notify-failure)
 

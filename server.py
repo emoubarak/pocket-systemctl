@@ -14,9 +14,11 @@ import concurrent.futures
 import datetime
 import json
 import os
+import pwd
 import socket
 import subprocess
 import sys
+import threading
 import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -158,11 +160,60 @@ def sysctl(scope):
     return ["systemctl", "--user"] if scope == "user" else ["systemctl", "--no-ask-password"]
 
 
+CGROUP = "/sys/fs/cgroup"
+
 # A sudoers rule for a "user:<name>" scope matches this exact string: changing it breaks existing rules.
 PROPS = "ActiveState,SubState,UnitFileState,ActiveEnterTimestamp,MemoryCurrent,NextElapseUSecRealtime,LastTriggerUSec,Result,LoadState"
 
 
+# Each `systemctl -M <account>@` opens a login session, and systemd may never close it (seen on 259: 8192 of them, the
+# logind limit, after a week of polling). So another account's units are asked for rarely, and a service is read from its
+# control group, which needs neither sudo nor a session.
+OTHER_ACCOUNT_TTL = 3600
+_other_account = {}
+_other_lock = threading.Lock()
+
+
+def _cgroup_state(account, unit):
+    """State of another account's service read from the kernel; None when it cannot be told (timer, no user manager)."""
+    if not unit.endswith(".service"):
+        return None
+    try:
+        uid = pwd.getpwnam(account).pw_uid
+        with os.scandir(f"{CGROUP}/user.slice/user-{uid}.slice/user@{uid}.service") as slices:
+            found = [p for s in slices if s.is_dir() for p in (f"{s.path}/{unit}",) if os.path.isdir(p)]
+    except (KeyError, OSError):
+        return None
+    if not found:
+        return {"active": "inactive", "sub": "dead", "memory": None, "since": None}
+    try:
+        with open(f"{found[0]}/memory.current", encoding="utf-8") as f:
+            memory = int(f.read())
+    except (OSError, ValueError):
+        memory = None
+    since = datetime.datetime.fromtimestamp(int(os.stat(found[0]).st_mtime)).astimezone().isoformat()
+    return {"active": "active", "sub": "running", "memory": memory, "since": since}
+
+
+def _other_account_state(scope, unit):
+    key = (scope, unit)
+    with _other_lock:
+        kept = _other_account.get(key)
+        if not kept or time.monotonic() - kept[0] > OTHER_ACCOUNT_TTL:
+            code, out = run(sysctl(scope) + ["show", unit, "-p", PROPS])
+            kept = (time.monotonic(), _unit_dict(out if code == 0 else ""))
+            _other_account[key] = kept
+    state = dict(kept[1])
+    live = _cgroup_state(scope[5:], unit)
+    if live and not (live["active"] == "inactive" and state["active"] == "failed"):
+        state.update(live)
+    state["active"] = state["active"] or "unknown"
+    return state
+
+
 def unit_state(scope, unit):
+    if scope.startswith("user:"):
+        return _other_account_state(scope, unit)
     _, out = run(sysctl(scope) + ["show", unit, "-p", PROPS])
     return _unit_dict(out)
 
@@ -288,6 +339,14 @@ def status():
 
 
 def act(it, action, arg=None):
+    try:
+        return _act(it, action, arg)
+    finally:   # another account's unit: read its new state, not the one kept from before the action
+        with _other_lock:
+            _other_account.pop((it.get("scope"), it.get("unit")), None)
+
+
+def _act(it, action, arg=None):
     if it.get("readonly"):
         return 403, "This service is read-only here."
     if it["kind"] == "systemd":

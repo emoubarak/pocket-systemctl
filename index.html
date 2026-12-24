@@ -177,7 +177,7 @@ dialog pre{margin:0;padding:14px 20px;max-height:70dvh;overflow:auto;overscroll-
 const HOOKS = window.HOOKS || {};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const STATES = {active:"running", inactive:"stopped", failed:"failed", activating:"starting…", deactivating:"stopping…", partial:"partly running",
+const STATES = {active:"running", inactive:"stopped", unknown:"state unknown", failed:"failed", activating:"starting…", deactivating:"stopping…", partial:"partly running",
   reloading:"reloading…", refreshing:"reloading…", maintenance:"maintenance"};
 let busy = new Set(), data = null, last = "", scrolled = false, openK = new Set(), watcher = null;
 const pending = new Map();  // id -> {action, arg}: the touched button says what it is doing

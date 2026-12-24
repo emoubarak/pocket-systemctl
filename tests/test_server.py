@@ -148,5 +148,47 @@ class Page(unittest.TestCase):
             self.assertEqual(out.strip(), "2026-12-24T09:00:00.000Z", tz)
 
 
+class OtherAccount(unittest.TestCase):
+    """Units of another account: a service is read from its control group, sudo is asked rarely."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.addCleanup(mock.patch.stopall)
+        self.mod = load(self.tmp, self.tmp, self.tmp / "log")
+        self.mod.CGROUP = str(self.tmp / "cgroup")
+        self.slice = self.tmp / "cgroup/user.slice/user-4242.slice/user@4242.service/app.slice"
+        self.slice.mkdir(parents=True)
+        mock.patch.object(self.mod.pwd, "getpwnam", return_value=mock.Mock(pw_uid=4242)).start()
+        self.reply = (0, "ActiveState=active\nUnitFileState=enabled")
+        self.calls = []
+        mock.patch.object(self.mod, "run", side_effect=lambda cmd, *a: self.calls.append(cmd) or self.reply).start()
+
+    def test_polling_asks_sudo_once(self):
+        for _ in range(50):
+            self.mod.unit_state("user:bob", "web.service")
+            self.mod.unit_state("user:bob", "job.timer")
+        self.assertEqual(len(self.calls), 2)
+
+    def test_running_service_is_seen_when_sudo_fails(self):
+        self.reply = (1, "Failed to get properties")
+        self.assertEqual(self.mod.unit_state("user:bob", "web.service")["active"], "inactive")
+        (self.slice / "web.service").mkdir()
+        (self.slice / "web.service/memory.current").write_text("2048\n")
+        state = self.mod.unit_state("user:bob", "web.service")
+        self.assertEqual((state["active"], state["memory"]), ("active", 2048))
+
+    def test_timer_is_unknown_when_sudo_fails_not_stopped(self):
+        self.reply = (1, "Failed to get properties")
+        self.assertEqual(self.mod.unit_state("user:bob", "job.timer")["active"], "unknown")
+
+    def test_an_action_drops_the_kept_state(self):
+        item = {"kind": "systemd", "scope": "user:bob", "unit": "job.timer"}
+        self.mod.unit_state("user:bob", "job.timer")
+        self.mod.act(item, "stop")
+        self.reply = (0, "ActiveState=inactive")
+        self.assertEqual(self.mod.unit_state("user:bob", "job.timer")["active"], "inactive")
+
+
 if __name__ == "__main__":
     unittest.main()
