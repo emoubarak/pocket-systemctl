@@ -45,6 +45,23 @@ Each one works on its own and is off until you install it.
 | `systemd/ts-name` | One Tailscale name per app, so Android stops mixing up web apps served on different ports of one host |
 | `kuma/` | Declare Uptime Kuma monitors from a JSON file, heartbeats for services without a port, states in the terminal |
 
+## Scope
+
+- Owns the web page over the units and stacks listed in your `services.json`: state, start, stop, restart, start at boot, logs.
+- Does not create or edit units, manage anything you did not list, or provide a login.
+- Needs systemd. Works with podman-compose stacks if `podman` is present.
+- The companions below are optional. Without `notify-failure`, a failed unit sends no alert; the page still shows it.
+
+## Data sources
+
+Links checked 2026-12-24.
+
+- Unit states and journals: local `systemctl` and `journalctl`.
+- Containers: local `podman`.
+- Alerts (`notify-failure`): official [Telegram Bot API](https://core.telegram.org/bots/api), with [ntfy](https://docs.ntfy.sh/publish/) as fallback. They carry the last journal lines of the failed unit.
+- Tailscale names (`ts-name`): local `tailscale` command.
+- Monitors (`kuma/`): your Uptime Kuma instance and its database.
+
 ## Tests
 
 ```sh
