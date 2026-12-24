@@ -1,0 +1,8 @@
+# Link into ~/.config/systemd/user/, then add the global drop-in of drop-ins/ (adjust the path).
+[Unit]
+Description=Phone alert: %i failed
+
+[Service]
+Type=oneshot
+ExecStart=%h/pocket-systemctl/systemd/notify-failure %i
+TimeoutStartSec=2min

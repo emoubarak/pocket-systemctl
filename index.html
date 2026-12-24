@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Services</title>
+<script>/* inside an iframe: class in-hub; theme chosen before rendering: no flash */if(window.top!==window)document.documentElement.classList.add("in-hub");try{const t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<style>
+@font-face{font-family:InterVar;src:url(/fonts/Inter.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{color-scheme:light;
+--font:-apple-system,BlinkMacSystemFont,"SF Pro Text",InterVar,"Segoe UI",system-ui,sans-serif;
+--font-d:-apple-system,BlinkMacSystemFont,"SF Pro Display",InterVar,"Segoe UI",system-ui,sans-serif;
+--font-m:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+--r:18px;--r-s:10px;--ease:cubic-bezier(.23,1,.32,1);
+--bg:#f5f5f7;--zone:rgba(118,118,128,.08);--bg2:rgba(118,118,128,.12);--card:#ffffff;--card2:#fafafc;
+--fg:#1d1d1f;--mut:#6e6e73;--line2:rgba(0,0,0,.12);
+--acc:#0071e3;--accfg:#ffffff;--acc2:#0077ed;
+--shadow:0 1px 2px rgba(0,0,0,.04),0 2px 12px rgba(0,0,0,.04);--shadow2:0 2px 6px rgba(0,0,0,.05),0 12px 32px rgba(0,0,0,.08);
+--ok:#248a3d;--okb:rgba(52,199,89,.14);--warn:#c45f00;--warnb:rgba(255,149,0,.16);--bad:#d70015;--badb:rgba(255,59,48,.12);
+--idle:#6e6e73;--idleb:rgba(118,118,128,.12);--okdot:#34c759;--warndot:#ff9500;--baddot:#ff3b30}
+:root[data-theme="dark"]{color-scheme:dark;
+--bg:#000000;--zone:rgba(118,118,128,.16);--bg2:rgba(118,118,128,.24);--card:#1c1c1e;--card2:#242426;
+--fg:#f5f5f7;--mut:#98989d;--line2:rgba(255,255,255,.14);
+--acc:#0a84ff;--acc2:#3395ff;
+--shadow:0 0 0 .5px rgba(255,255,255,.06),0 2px 12px rgba(0,0,0,.4);--shadow2:0 0 0 .5px rgba(255,255,255,.08),0 16px 40px rgba(0,0,0,.6);
+--ok:#30d158;--okb:rgba(48,209,88,.16);--warn:#ff9f0a;--warnb:rgba(255,159,10,.18);--bad:#ff453a;--badb:rgba(255,69,58,.18);
+--idle:#98989d;--idleb:rgba(118,118,128,.24);--okdot:#30d158;--warndot:#ff9f0a;--baddot:#ff453a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;
+--bg:#000000;--zone:rgba(118,118,128,.16);--bg2:rgba(118,118,128,.24);--card:#1c1c1e;--card2:#242426;
+--fg:#f5f5f7;--mut:#98989d;--line2:rgba(255,255,255,.14);
+--acc:#0a84ff;--acc2:#3395ff;
+--shadow:0 0 0 .5px rgba(255,255,255,.06),0 2px 12px rgba(0,0,0,.4);--shadow2:0 0 0 .5px rgba(255,255,255,.08),0 16px 40px rgba(0,0,0,.6);
+--ok:#30d158;--okb:rgba(48,209,88,.16);--warn:#ff9f0a;--warnb:rgba(255,159,10,.18);--bad:#ff453a;--badb:rgba(255,69,58,.18);
+--idle:#98989d;--idleb:rgba(118,118,128,.24);--okdot:#30d158;--warndot:#ff9f0a;--baddot:#ff453a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.47 var(--font);letter-spacing:-.011em;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
+main{max-width:960px;margin:0 auto;padding:max(40px,calc(16px + env(safe-area-inset-top))) max(16px,env(safe-area-inset-right)) calc(72px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+h1{font:700 34px/1.12 var(--font-d);letter-spacing:-.028em;margin:0}
+.sub{color:var(--mut);font-size:13px}
+h2{font:600 22px/1.2 var(--font-d);letter-spacing:-.024em;margin:32px 0 10px}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow)}
+.row{display:flex;align-items:center;gap:12px;padding:14px 20px;flex-wrap:wrap}
+.row+.row{box-shadow:0 -.5px 0 var(--line2)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--idle);flex:none}
+.dot.active{background:var(--okdot)}
+.dot.partial,.dot.activating,.dot.deactivating{background:var(--warndot)}
+.dot.failed{background:var(--baddot)}
+.name{font-weight:600;flex:1;min-width:0}
+.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:2px}
+.links a{font-weight:500;font-size:13px}
+.state{display:inline-block;margin-left:10px;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:600;letter-spacing:0;background:var(--idleb);color:var(--idle);vertical-align:1px}
+.state.failed{background:var(--badb);color:var(--bad)}
+.state.partial,.state.activating,.state.deactivating,.state.busy{background:var(--warnb);color:var(--warn)}
+.actions{display:flex;gap:8px;align-items:center}
+.actions .links{margin:0 6px 0 0}
+.in-hub h1,.in-hub #theme{display:none}
+.in-hub main{padding-top:16px}
+.in-hub main>header{justify-content:flex-end;margin:0}
+#groups>h2:first-child{margin-top:18px}
+h2.needs{color:var(--bad)}
+button,summary{font:inherit;font-size:14px;font-weight:600;letter-spacing:-.01em;border:0;background:var(--bg2);color:var(--fg);border-radius:var(--r-s);padding:7px 14px;cursor:pointer;
+  transition:transform .16s var(--ease),background-color .2s ease,color .2s ease}
+button:active,summary:active{transform:scale(.97)}
+button.primary{background:var(--acc);color:var(--accfg)}
+button.ghost{background:transparent;color:var(--mut);display:inline-flex;align-items:center;gap:7px;font-weight:500;font-size:13px}
+button.danger{background:var(--badb);color:var(--bad)}
+.menu button.stop{color:var(--bad)}
+#ask{width:min(420px,calc(100vw - 32px))}
+#ask form{padding:20px;display:grid;gap:10px}
+#ask b{font-size:17px}#ask p{margin:0}
+#ask div{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+#ask button{min-height:44px;min-width:96px}
+button:disabled{opacity:.38;cursor:default;transform:none}
+@media (hover:hover) and (pointer:fine){button:hover,summary:hover{background:color-mix(in srgb,var(--bg2) 100%,var(--fg) 7%)}button.ghost:hover{background:var(--bg2);color:var(--fg)}button.primary:hover{background:var(--acc2)}
+  button.danger:hover{background:var(--badb);filter:brightness(.95)}}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 55%,transparent);outline-offset:2px}
+select{font:inherit;font-size:14px;border:1px solid transparent;background:var(--zone);color:var(--fg);border-radius:var(--r-s);padding:8px 12px}
+select:focus{outline:0;box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 35%,transparent)}
+details{position:relative}
+summary{list-style:none;padding:7px 11px;line-height:1.2}
+summary::-webkit-details-marker{display:none}
+.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:5;background:var(--card);border-radius:14px;padding:6px;min-width:220px;box-shadow:var(--shadow2);display:flex;flex-direction:column;gap:2px}
+.menu.up{top:auto;bottom:calc(100% + 6px)}
+.menu-head{display:grid;gap:2px;padding:6px 14px 10px;margin-bottom:4px;box-shadow:0 .5px 0 var(--line2);max-width:300px}
+.menu-head b{font-size:14px;font-weight:600}
+.menu-head .sub{line-height:1.35}
+.menu .menu-close{display:none}
+.menu button{text-align:left;width:100%;background:none;font-weight:500}
+@media (hover:hover) and (pointer:fine){.menu button:hover{background:var(--bg2)}}
+.menu label{display:flex;align-items:center;gap:8px;padding:8px 14px;font-size:14px;cursor:pointer;box-shadow:0 -.5px 0 var(--line2);margin-top:4px}
+.menu input{accent-color:var(--acc);width:16px;height:16px;margin:0}
+.extra{flex-basis:100%;min-width:0;max-width:100%;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-left:22px}
+.extra select{flex:1 1 220px;min-width:0;width:100%}
+.extra{min-width:0}
+.extra>.sub{flex-basis:100%}
+.fold>summary{display:inline-flex;align-items:center;background:none;color:var(--mut);padding:0;font:600 22px/1.2 var(--font-d);letter-spacing:-.024em;margin:32px 0 10px}
+.fold>summary::before,details.auto>summary::before{content:"";flex:none;width:.4em;height:.4em;border:solid currentColor;border-width:0 .13em .13em 0;transform:rotate(-45deg);margin:0 .5em 0 .1em;transition:transform .2s var(--ease)}
+.fold[open]>summary::before,details.auto[open]>summary::before{transform:rotate(45deg)}
+.fold>summary:hover{background:none}
+.fold{position:static}
+dialog{border:0;border-radius:var(--r);background:var(--card);color:var(--fg);width:min(900px,calc(100vw - 32px));padding:0;box-shadow:var(--shadow2)}
+dialog::backdrop{background:rgba(0,0,0,.45);backdrop-filter:blur(6px)}
+dialog header{padding:14px 20px;margin:0;box-shadow:0 .5px 0 var(--line2);gap:8px}
+dialog[open]{display:flex;flex-direction:column}
+dialog pre{margin:0;padding:14px 20px;max-height:70dvh;overflow:auto;overscroll-behavior:contain;font:12px/1.5 var(--font-m);letter-spacing:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.dlg-head{display:flex;flex-wrap:wrap;align-items:center}
+.dlg-head b{flex:1;min-width:0}
+#logs-tabs{flex-basis:100%;display:flex}
+#logs-tabs:empty{display:none}
+#logs-tabs select{flex:1;min-width:0}
+#logs-body{flex:1 1 auto;min-height:0}
+#toast{position:fixed;z-index:50;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:14px;font-size:14px;max-width:calc(100vw - 32px);display:none;white-space:pre-wrap;box-shadow:var(--shadow2)}
+#toast.err{background:var(--bad);color:#fff}
+@media (max-width:520px){main{padding-top:24px}h1{font-size:30px}.row{padding:14px 16px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.desc{display:block;font-size:13px;font-weight:400;color:var(--mut);margin-top:1px}
+@media (pointer:coarse){
+  .actions{gap:12px}
+  .actions button,.actions summary,.dlg-head button,.menu button{min-height:44px}
+  .actions summary{min-width:44px;display:inline-flex;align-items:center;justify-content:center}
+  .menu label{min-height:44px}
+  .menu input{width:20px;height:20px}
+  #theme{min-height:44px;min-width:44px;justify-content:center}
+  .links{gap:0 16px}
+  .links a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;margin:-12px -8px;padding:0 8px;font-size:14px}
+  .fold>summary{min-height:44px}
+  select{font-size:16px;min-height:44px}
+}
+@media (max-width:600px){
+  main{padding-top:calc(10px + env(safe-area-inset-top))}
+  main>header{align-items:center;margin-bottom:0}
+  h1{font-size:28px}
+  #theme span{display:none}
+  #theme{padding:0;width:44px;height:44px;justify-content:center;margin-right:-8px}
+  h2,.fold>summary{font-size:20px;margin:24px 0 8px}
+  .row{padding:12px 14px;gap:10px}
+  .extra{padding-left:0}
+  .act[open]>summary::after{content:"";position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);cursor:default}
+  .act>summary{transition:background-color .2s ease,color .2s ease}
+  .act[open]>summary,.act[open]>summary:active{transform:none}
+  .act>.menu{position:fixed;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));top:auto;bottom:calc(8px + env(safe-area-inset-bottom));z-index:31;
+    min-width:0;border-radius:20px;padding:8px;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;animation:sheet-in .24s var(--ease)}
+  .menu-head{max-width:none;padding:8px 14px 12px}
+  .menu-head b{font-size:17px}
+  .menu-head .sub{font-size:14px}
+  .menu button,.menu label{font-size:16px}
+  .menu .menu-close{display:block;margin-top:6px;background:var(--bg2);text-align:center;font-weight:600}
+  dialog{width:calc(100vw - 16px);max-width:none;max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+  dialog header{padding:10px 12px 10px 18px}
+  dialog pre{max-height:none;padding:12px 16px}
+}
+@keyframes sheet-in{from{transform:translateY(24px);opacity:0}}
+</style>
+<!--HEAD-->
+</head>
+<body>
+<main>
+  <header><h1>Services</h1><span class="sub" id="maj"></span><button class="ghost" id="theme" type="button" aria-label="Theme"></button></header>
+  <!--TOP-->
+  <div id="groups"></div>
+</main>
+<dialog id="logs" aria-labelledby="logs-title"><header class="dlg-head"><b id="logs-title"></b><button type="button" onclick="logs.close()">Close</button><span id="logs-tabs"></span></header><pre id="logs-body"></pre></dialog>
+<dialog id="ask" aria-labelledby="ask-t"><form method="dialog"><b id="ask-t"></b><p class="sub" id="ask-d"></p><div><button value="no" autofocus>Cancel</button><button value="yes" class="danger" id="ask-y"></button></div></form></dialog>
+<!--DIALOGS-->
+<div id="toast" role="status" aria-live="polite"></div>
+<!--HOOKS-->
+<script>
+// Another app can reuse this page and put its additions where the HEAD, TOP, DIALOGS and HOOKS comments are:
+// HOOKS.top(data) draws above the groups, HOOKS.extra(it, dis, pending) under a row.
+const HOOKS = window.HOOKS || {};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const STATES = {active:"running", inactive:"stopped", failed:"failed", activating:"starting…", deactivating:"stopping…", partial:"partly running",
+  reloading:"reloading…", refreshing:"reloading…", maintenance:"maintenance"};
+let busy = new Set(), data = null, last = "", scrolled = false, openK = new Set(), watcher = null;
+const pending = new Map();  // id -> {action, arg}: the touched button says what it is doing
+
+function toast(msg, err){ const t=$("#toast"); t.textContent=msg; t.className=err?"err":""; t.style.display="block"; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display="none", err?8000:3000); }
+
+// The server sends ISO dates with an offset. A program reusing only this page may send systemd's own format
+// ("Thu 2026-12-24 10:00:00 CET"): then the weekday and the zone are dropped.
+function parseTs(ts){ return new Date(/^\d{4}-\d\d-\d\dT/.test(ts) ? ts : ts.replace(/^\w+ /,"").replace(/ [A-Z+-][A-Z0-9+-]*$/,"").replace(" ","T")); }
+function since(ts){
+  if(!ts) return "";
+  const d = parseTs(ts);
+  if(isNaN(d)) return "";
+  const m = Math.round((Date.now()-d)/60000);
+  return m<1?"just now":m<60?`for ${m} min`:m<1440?`for ${Math.floor(m/60)} h ${m%60} min`:`for ${Math.floor(m/1440)} d`;
+}
+function nextRun(ts){
+  if(!ts) return "";
+  const d = parseTs(ts);
+  // under 15 min: a frequent job ("every 2 min") already says so, the exact time would be noise
+  return isNaN(d) || d - Date.now() < 15 * 60000 ? "" : "next run: " + d.toLocaleString("en-GB",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit",hour12:false});
+}
+const mo = b => b==null ? "" : b>1e9 ? (b/1e9).toFixed(1)+" GB" : Math.round(b/1e6)+" MB";
+
+
+/* Where a row goes: "needs" (failed, half running, last run failed), "stopped", otherwise its group. */
+function bucket(it){
+  if(it.active === "failed" || it.active === "partial" || it.job_failed) return "needs";
+  return (it.active || "inactive") === "inactive" ? "stopped" : "ok";
+}
+
+function row(it){
+  const st = it.active || "inactive", on = ["active","partial","activating","reloading"].includes(st), b = busy.has(it.id);
+  const timer = it.unit && it.unit.endsWith(".timer");
+  const dis = b ? "disabled" : "";
+  const p = pending.get(it.id);
+  const doing = p && {start: timer ? "Enabling…" : "Starting…", stop: timer ? "Disabling…" : "Stopping…", restart: "Restarting…"}[p.action];
+  const button = (action, label, cls="") => `<button${cls?` class="${cls}"`:""} aria-label="${label} ${esc(it.name)}" ${dis} onclick="act('${it.id}','${action}')">${doing && p.action === action ? doing : label}</button>`;
+  // Visible on the row: only the gesture that repairs. When running, nothing but the menu.
+  let main = "", menu = "";
+  if(!it.readonly){
+    if(st === "partial" && !timer) main = button("restart", "Restart", "primary");
+    else if(st === "inactive" || st === "failed") main = button("start", timer ? "Enable" : "Start", "primary");
+    if(on && !timer && st !== "partial") menu += button("restart", "Restart");
+  }
+  menu += `<button aria-label="Log ${esc(it.name)}" onclick="showLogs('${it.id}')">Log</button>`;
+  if(it.job_failed) main = `<button aria-label="Log ${esc(it.name)}" onclick="showLogs('${it.id}')">Log</button>` + main;
+  if(!it.readonly && ["enabled","disabled"].includes(it.boot) && !it.noboot)
+    menu += `<label><input type="checkbox" aria-label="Start ${esc(it.name)} at boot" ${it.boot==="enabled"?"checked":""} ${dis} onchange="act('${it.id}', this.checked?'enable':'disable')">Start at boot</label>`;
+  if(!it.readonly && on) menu += button("stop", timer ? "Disable" : "Stop", "stop");
+  const extra = HOOKS.extra ? HOOKS.extra(it, dis, p) : "";
+  // The description opens the menu; on the row, only what is useful at once (half-running stack,
+  // next run of a job, read from systemd).
+  const descLine = [it.kind === "pile" && st === "partial" ? it.desc : "", timer && on ? nextRun(it.next) : ""].filter(Boolean).join(" · ");
+  const head = `<div class="menu-head"><b>${esc(it.name)}</b>${it.desc?`<span class="sub">${esc(it.desc)}</span>`:""}<span class="sub">${esc(it.unit || it.project || "")}</span></div>`;
+  const badge = b ? '<span class="state busy">working…</span>' : it.job_failed ? '<span class="state failed">last run failed</span>'
+    : st === "active" || st === "inactive" ? "" : `<span class="state ${st}">${STATES[st]||st}</span>`;
+  const links = it.links ? `<span class="links">${it.links.map(l=>`<a href="${esc(l.url.replace("{host}", location.hostname))}" target="_blank" rel="noopener" aria-label="${esc(l.name)} ${esc(it.name)}">${esc(l.name)}</a>`).join("")}</span>` : "";
+  return `<div class="row" id="${it.id}"><span class="dot ${it.job_failed ? "failed" : st}"></span>
+    <span class="name" title="${esc(it.desc)}">${esc(it.name)}${badge}${descLine?`<span class="desc">${esc(descLine)}</span>`:""}</span>
+    <div class="actions">${links}${main}<details class="act"><summary aria-label="More actions for ${esc(it.name)}">⋯</summary><div class="menu">${head}${menu}<button class="menu-close" type="button">Close</button></div></details></div>
+    ${extra?`<div class="extra">${extra}</div>`:""}</div>`;
+}
+
+function render(){
+  if(!data) return;
+  if(watcher){ watcher.destroy(); watcher = null; }  // the open sheet is about to disappear without a toggle event
+  if(HOOKS.top) HOOKS.top(data);
+  // Folded groups that were open stay open when a state changes.
+  openK = new Set([...document.querySelectorAll("details[data-k][open]")].map(d => d.dataset.k));
+  // Failed and stopped rows move to the top; each row is in one place only (its id is the anchor).
+  const all = data.groups.flatMap(g => g.items), card = its => `<div class="card">${its.map(row).join("")}</div>`;
+  const top = (kind, title) => { const its = all.filter(it => bucket(it) === kind); return its.length ? `<h2 class="${kind}">${title}</h2>${card(its)}` : ""; };
+  $("#groups").innerHTML = top("needs", "Needs you") + top("stopped", "Stopped") + data.groups.map(g => {
+    const its = g.items.filter(it => bucket(it) === "ok"), k = "g:" + g.title;
+    if(!its.length) return "";
+    return g.fold ? `<details class="fold" data-k="${esc(k)}"${openK.has(k)?" open":""}><summary>${esc(g.title)} (${its.length})</summary>${card(its)}</details>` : `<h2>${esc(g.title)}</h2>${card(its)}`;
+  }).join("");
+}
+
+function apply(d){
+  data = d;  // first: HOOKS.top reads data
+  if(HOOKS.top) HOOKS.top(d);
+  // Rows are redrawn only when a state changes (not for memory, which moves all the time) and never while a list
+  // or a menu is open: the buttons would be replaced under the finger. Containers ("Up 16 seconds", short-lived
+  // workers) and the reconciler state are not shown on rows but would change the key at every poll (lost focus,
+  // closed groups). The log dialog reads containers from data when it opens. "next" counts as displayed.
+  const key = JSON.stringify(d.groups, (k, v) => ["memory","last","since","containers","reconciler_state"].includes(k) ? undefined : k === "next" ? nextRun(v) : v);
+  const changed = key !== last && document.activeElement?.tagName !== "SELECT" && !document.querySelector("details.act[open]");
+  if(changed){ last = key; render(); }
+  if(location.hash && !scrolled){ scrolled = true; const el = document.getElementById(location.hash.slice(1)), f = el?.closest("details.fold"); if(f) f.open = true; el?.scrollIntoView({block:"center"}); }
+}
+
+async function refresh(){
+  try{
+    apply(await (await fetch("/api/status")).json());
+    $("#maj").textContent = "";
+  }catch(e){ $("#maj").textContent = "Server unreachable"; }
+}
+
+const PHRASES = Object.assign({start:"Start", stop:"Stop", restart:"Restart", enable:"Start at boot", disable:"Don't start at boot"}, HOOKS.phrases);
+// Confirmation inside the page: native confirm() can be ignored in a cross-origin iframe.
+function ask(title, text, verb){
+  const d = $("#ask");
+  $("#ask-t").textContent = title; $("#ask-d").textContent = text || ""; $("#ask-y").textContent = verb;
+  d.returnValue = ""; d.showModal();
+  return new Promise(ok => d.addEventListener("close", () => ok(d.returnValue === "yes"), {once:true}));
+}
+async function act(id, action, arg){
+  const it = data.groups.flatMap(g=>g.items).find(i=>i.id===id);
+  const timer = it.unit && it.unit.endsWith(".timer");
+  // Stopping always asks; on a touch screen restart and unload ask too (an off-target tap restarts a service),
+  // as do services marked "confirm".
+  if(action === "stop" || action === "disable" || (action === "restart" && it.confirm) ||
+     (["restart","unload"].includes(action) && matchMedia("(pointer:coarse)").matches)){
+    const verb = action === "stop" && timer ? "Disable" : PHRASES[action];
+    if(!await ask(`${verb} "${arg || it.name}"?`, arg ? "" : it.desc, verb)){
+      render();  // restores the "Start at boot" box; focus goes back to the row's menu
+      document.getElementById(id)?.querySelector("details.act>summary")?.focus();
+      return;
+    }
+  }
+  busy.add(id); pending.set(id, {action, arg}); render(); last = "";
+  try{
+    const r = await fetch(`/api/${id}/${action}${arg?"/"+encodeURIComponent(arg):""}`, {method:"POST", headers:{"X-Services":"1"}});
+    const j = await r.json();
+    if(r.ok && j.ok) toast(`${PHRASES[action]}: done (${it.name})`);
+    else toast(`${PHRASES[action]} failed (${it.name})\n${(j.error||j.output||"").slice(0,400)}`, true);
+  }catch(e){ toast("Network error: "+e, true); }
+  busy.delete(id); pending.delete(id); await refresh();
+}
+
+async function showLogs(id, container){
+  const it = data.groups.flatMap(g=>g.items).find(i=>i.id===id);
+  $("#logs-title").textContent = "Log: " + it.name;
+  // A list rather than one button per container: a stack can have twenty of them.
+  // Without a choice the server shows the first container that is not a worker: the list preselects it.
+  const cs = it.containers || [], short = n => n.replace(it.project + "_", "").replace(/_1$/, "");
+  const shown = container || (cs.find(c => !c.worker) || cs[0] || {}).name;
+  if(!container) $("#logs-tabs").innerHTML = cs.length > 1
+    ? `<select aria-label="Container whose log to read" onchange="showLogs('${id}', this.value)">${cs.map(c => `<option value="${esc(c.name)}"${c.name === shown ? " selected" : ""}>${esc(short(c.name))}${c.state && c.state !== "running" ? " (stopped)" : ""}</option>`).join("")}</select>`
+    : "";
+  $("#logs-body").textContent = "Loading…";
+  if(!$("#logs").open) $("#logs").showModal();
+  const pre = $("#logs-body"), n = showLogs.n = (showLogs.n || 0) + 1;
+  try{
+    const j = await (await fetch(`/api/logs/${id}${container?"/"+encodeURIComponent(container):""}`)).json();
+    if(n !== showLogs.n) return;  // another log was asked for meanwhile
+    pre.textContent = j.logs || j.error || "(empty)";
+  }catch(e){ if(n !== showLogs.n) return; pre.textContent = "Could not read the log: " + e; }
+  pre.scrollTop = pre.scrollHeight;
+}
+
+const THEMES=["auto","light","dark"], TLABEL={auto:"auto",light:"light",dark:"dark"};
+const ICON={auto:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
+  light:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  dark:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'};
+const themeGet=()=>{try{const t=localStorage.getItem("theme");return THEMES.includes(t)?t:"auto"}catch(e){return "auto"}};
+const BAR={light:"#f5f5f7",dark:"#000000"};  // status bar colour of the installed app = page background
+function themeSet(t){
+  try{localStorage.setItem("theme",t)}catch(e){}
+  themeApply(t);
+}
+function themeApply(t){
+  if(t==="auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme=t;
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m=>m.content=t==="auto"?BAR[m.media.includes("dark")?"dark":"light"]:BAR[t]);
+  const b=$("#theme");
+  b.innerHTML=`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${ICON[t]}</svg><span>Theme: ${TLABEL[t]}</span>`;
+  b.title=`Theme: ${TLABEL[t]} (click to change)`;
+}
+$("#theme").onclick=()=>themeSet(THEMES[(THEMES.indexOf(themeGet())+1)%3]);
+themeApply(themeGet());
+// Origin of a page that embeds this one in an iframe and sends {hub:"theme", theme}; null: no such page.
+const HUB = /*HUB*/null;
+addEventListener("message", e => {
+  if (!HUB || e.origin !== HUB || !e.data || e.data.hub !== "theme") return;
+  themeApply(e.data.theme || "auto");
+});
+if (HUB && window.top !== window) parent.postMessage({hub: "ready"}, HUB);
+
+/* ---- "…" menus: one open at a time, closed by a tap elsewhere, Escape or an action; opens upwards near the bottom ---- */
+// CloseWatcher: the Android back gesture closes the sheet instead of leaving the app
+document.addEventListener("toggle", e => {
+  const d = e.target;
+  if(!(d instanceof HTMLDetailsElement) || !d.classList.contains("act")) return;
+  if(!d.open){
+    if(watcher && watcher.d === d){ watcher.destroy(); watcher = null; }
+    if(!last && data && !document.querySelector("details.act[open]")) apply(data);  // redraw held back while the menu was open
+    return;
+  }
+  document.querySelectorAll("details.act[open]").forEach(o => { if(o !== d) o.open = false; });
+  const m = d.querySelector(".menu"); m.classList.remove("up");
+  if(getComputedStyle(m).position === "absolute"){  // on a phone it is a sheet fixed at the bottom: nothing to compute
+    const r = m.getBoundingClientRect();
+    if(r.bottom > innerHeight - 8 && d.getBoundingClientRect().top > r.height + 16) m.classList.add("up");
+  }else if(window.CloseWatcher){
+    if(watcher) watcher.destroy();
+    try{ watcher = new CloseWatcher(); watcher.d = d; watcher.onclose = () => { watcher = null; d.open = false; }; }catch(err){ watcher = null; }
+  }
+}, true);
+document.addEventListener("click", e => {
+  const b = e.target.closest(".menu button");
+  if(b){ b.closest("details").open = false; return; }  // Log, Close… (actions redraw the row anyway)
+  document.querySelectorAll("details.act[open]").forEach(d => { if(!d.contains(e.target)) d.open = false; });
+});
+document.addEventListener("keydown", e => {
+  if(e.key !== "Escape") return;
+  const d = document.querySelector("details.act[open]");
+  if(d){ d.open = false; d.querySelector("summary").focus(); }
+});
+// Tapping the dimmed backdrop closes the dialog (the Close button stays).
+document.querySelectorAll("dialog").forEach(dl => {
+  dl.addEventListener("pointerdown", e => { dl._fond = e.target === dl; });
+  dl.addEventListener("click", e => { if(e.target === dl && dl._fond) dl.close(); });
+});
+document.addEventListener("visibilitychange", () => { if(!document.hidden && !busy.size && !$("#logs").open) refresh(); });
+
+const INITIAL = /*INITIAL*/null;
+if(INITIAL){ apply(INITIAL); $("#maj").textContent = ""; } else refresh();
+setInterval(()=>{ if(!busy.size && !$("#logs").open && !$("#ask").open) refresh(); }, 5000);
+</script>
+</body>
+</html>

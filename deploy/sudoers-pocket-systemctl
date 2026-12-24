@@ -1,0 +1,2 @@
+# /etc/sudoers.d/ (install with `visudo -f`). Start at boot of system units: polkit cannot limit it to a list.
+alice ALL=(root) NOPASSWD: /usr/bin/systemctl enable bluetooth.service, /usr/bin/systemctl disable bluetooth.service

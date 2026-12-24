@@ -1,0 +1,13 @@
+{
+  "groups": [
+    {"title": "Apps", "items": [
+      {"id": "syncthing", "kind": "systemd", "scope": "user", "unit": "syncthing.service", "name": "File sync", "desc": "Syncthing, user unit", "links": [{"name": "Open", "url": "http://{host}:8384/"}]},
+      {"id": "cleanup", "kind": "systemd", "scope": "user", "unit": "systemd-tmpfiles-clean.timer", "name": "Temporary files cleanup", "desc": "A timer: a failed run of its job shows up here"},
+      {"id": "webapp", "kind": "stack", "project": "webapp", "name": "Web app", "desc": "A podman-compose project, started and stopped as one line"}
+    ]},
+    {"title": "Machine", "fold": true, "items": [
+      {"id": "bluetooth", "kind": "systemd", "scope": "system", "unit": "bluetooth.service", "name": "Bluetooth", "desc": "System unit: needs the polkit rule of deploy/", "confirm": true},
+      {"id": "sshd", "kind": "systemd", "scope": "system", "unit": "sshd.service", "name": "SSH server", "desc": "Read only: stopping it from a phone would lock you out", "readonly": true}
+    ]}
+  ]
+}

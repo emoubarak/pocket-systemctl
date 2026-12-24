@@ -1,0 +1,14 @@
+{
+  "kuma_url": "http://127.0.0.1:3001",
+  "kuma_user": "admin",
+  "kuma_pass": "CHANGE_ME",
+  "kuma_unit": "kuma.service",
+  "default_interval_s": 60,
+  "default_retries": 2,
+  "ntfy": {"name": "Phone", "server": "https://ntfy.sh", "topic_file": "~/.config/pocket-systemctl/ntfy.env", "topic_key": "NTFY_TOPIC"},
+  "services": [
+    {"name": "services page", "url": "http://127.0.0.1:8440/", "type": "http", "tags": ["Admin"]},
+    {"name": "file sync", "url": "http://127.0.0.1:8384/rest/noauth/health", "type": "http", "tags": ["Cloud"]},
+    {"name": "bot without a port", "type": "push", "unit": "my-bot.service", "push_token": "CHANGE_ME_32_random_characters", "interval": 180, "retries": 1}
+  ]
+}

@@ -1,0 +1,16 @@
+# One userspace tailscaled per name (see ts-name). Copy to ~/.config/systemd/user/, adjust the path.
+[Unit]
+Description=Tailscale name %i for one phone app
+After=network-online.target
+
+[Service]
+RuntimeDirectory=ts-names
+RuntimeDirectoryPreserve=yes
+StateDirectory=ts-names/%i
+ExecStart=/usr/sbin/tailscaled --tun=userspace-networking --statedir=%S/ts-names/%i --socket=%t/ts-names/%i.sock --port=0
+ExecStartPost=%h/pocket-systemctl/systemd/ts-name start %i
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=default.target

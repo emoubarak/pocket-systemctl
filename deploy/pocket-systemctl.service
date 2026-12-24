@@ -1,0 +1,14 @@
+# systemctl --user enable --now pocket-systemctl   (copy to ~/.config/systemd/user/, adjust the path)
+[Unit]
+Description=pocket-systemctl page
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 %h/pocket-systemctl/server.py
+# The page starts podman containers: do not kill them with it.
+KillMode=process
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

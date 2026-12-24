@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""ts-name: one Tailscale node per app, so that each gets its own https://<name>.<tailnet>.ts.net.
+
+Why: Android ties an installed web app (WebAPK) to the host name alone, the port is ignored. Apps served on
+https://machine.tailnet.ts.net:<port> therefore get mixed up (notifications and links open the wrong one).
+
+Each name is a tailscaled in userspace mode (unit ts-nom@<name> or ts-name@<name>) that serves https:443 to the same
+target as the address the app already has (read from `tailscale serve status` of the main node). Old addresses keep working.
+
+    ts-name start NAME     (ExecStartPost of the unit) connected? then sets the https:443 serve
+    ts-name connect NAME   log the node in: auth key file if present, otherwise a link to open
+    ts-name status         every name: state, address
+
+Names file ($TS_NAMES_FILE, default ~/.config/pocket-systemctl/ts-names.json): {"name": https port on the main node}.
+Sockets in $TS_NAMES_RUNTIME (default $XDG_RUNTIME_DIR/ts-names), auth key in $TS_NAMES_AUTHKEY
+(default ~/.config/pocket-systemctl/ts-authkey).
+"""
+import json, os, subprocess, sys, time
+from pathlib import Path
+
+CONF = Path.home() / ".config/pocket-systemctl"
+NAMES_FILE = Path(os.environ.get("TS_NAMES_FILE") or CONF / "ts-names.json").expanduser()
+SOCK = Path(os.environ.get("TS_NAMES_RUNTIME")
+            or Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")) / "ts-names").expanduser()
+KEY = Path(os.environ.get("TS_NAMES_AUTHKEY") or CONF / "ts-authkey").expanduser()
+
+
+def names():
+    return {k: v for k, v in json.loads(NAMES_FILE.read_text()).items() if not k.startswith("_")}
+
+
+def ts(name, *args, **kw):
+    return subprocess.run(["tailscale", f"--socket={SOCK / (name + '.sock')}", *args], capture_output=True, text=True, **kw)
+
+
+def target(name):
+    """Target of the app's current address (https port of the names file) in the serve of the main node."""
+    d = json.loads(subprocess.run(["tailscale", "serve", "status", "--json"], capture_output=True, text=True).stdout or "{}")
+    port = names()[name]
+    for hostport, v in (d.get("Web") or {}).items():
+        if hostport.endswith(f":{port}"):
+            return v["Handlers"]["/"]["Proxy"]
+    raise SystemExit(f"{name}: nothing served on port {port} of the main node")
+
+
+def state(name):
+    r = ts(name, "status", "--json")
+    try:
+        return json.loads(r.stdout)
+    except ValueError:
+        return {}
+
+
+def wait(name, seconds=30):
+    for _ in range(seconds):
+        if (SOCK / (name + ".sock")).exists() and state(name):
+            return True
+        time.sleep(1)
+    return False
+
+
+def start(name):
+    if not wait(name):
+        raise SystemExit(f"{name}: tailscaled does not answer")
+    st = state(name)
+    for _ in range(30):                      # a logged-in node goes through NoState then Starting
+        if st.get("BackendState") not in ("NoState", "Starting"):
+            break
+        time.sleep(1)
+        st = state(name)
+    if st.get("BackendState") != "Running":
+        if KEY.exists():
+            connect(name)
+        else:
+            print(f"{name}: not logged in. Run: ts-name connect {name}")
+            return
+    t = target(name)
+    r = ts(name, "serve", "--bg", "--yes", "--https=443", t)
+    print(f"{name}: https://{state(name).get('Self', {}).get('DNSName', '?').rstrip('.')} -> {t}" if not r.returncode
+          else f"{name}: serve refused: {r.stderr.strip()[-300:]}")
+
+
+def connect(name):
+    if not wait(name):
+        raise SystemExit(f"{name}: tailscaled does not answer (start its unit first)")
+    args = ["up", f"--hostname={name}", "--accept-dns=false", "--timeout=10m"]
+    if KEY.exists():
+        args.append(f"--auth-key=file:{KEY}")
+    r = ts(name, *args)                       # without a key, tailscale prints the login link and waits
+    print((r.stdout + r.stderr).strip())
+    if not r.returncode:
+        start(name)
+
+
+def status():
+    for name in names():
+        st = state(name)
+        print(f"{name:15} {st.get('BackendState', 'stopped'):12} {st.get('Self', {}).get('DNSName', '').rstrip('.')}")
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if a[:1] == ["status"]:
+        status()
+    elif len(a) == 2 and a[0] in ("start", "connect") and a[1] in names():
+        (start if a[0] == "start" else connect)(a[1])
+    else:
+        raise SystemExit(__doc__)

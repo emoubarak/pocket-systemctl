@@ -1,0 +1,6 @@
+[Unit]
+Description=Heartbeats to Kuma for services without a port
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/pocket-systemctl/kuma/push_units.py

@@ -1,0 +1,276 @@
+#!/usr/bin/python3 -I
+"""notify-failure UNIT: phone alert (Telegram, ntfy as a fallback) when a systemd user unit fails.
+
+Plug it on every service with a global drop-in (see docs/instance.md): OnFailure=notify-failure@%n.service.
+Settings: the JSON file $NOTIFY_CONFIG (default ~/.config/pocket-systemctl/notify.json), every key optional.
+
+What does not alert (the unit keeps its OnFailure=):
+- transient units (systemd-run, podman healthchecks) and units from a package (/usr), except watched_vendor_units;
+- excluded_units and excluded_regex;
+- the session or the machine shutting down;
+- a unit systemd is about to restart by itself (Restart=): it alerts once its start limit is reached, or from
+  loop_threshold failures in one hour (a loop too slow to hit the limit);
+- a failure that already_reported_command says was reported by something else;
+- a unit listed in thresholds below its count (unless a message of immediate_messages is in its journal);
+- more than once per unit per cooldown_hours, except oneshot units, which alert at every failure.
+A unit whose name starts with "notify-failure-dryrun" sends nothing: the message is printed to the journal.
+"""
+import json
+import os
+import re
+import socket
+import subprocess
+import sys
+import time
+import urllib.parse
+import urllib.request
+
+
+def _load():
+    path = os.environ.get("NOTIFY_CONFIG") or os.path.expanduser("~/.config/pocket-systemctl/notify.json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return {}
+
+
+CFG = _load()
+
+
+def _path(key, default=""):
+    return os.path.expanduser(CFG.get(key, default))
+
+
+# Telegram: a KEY=VALUE file with TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID (or TELEGRAM_HOME_CHANNEL).
+TELEGRAM_ENV = _path("telegram_env", "~/.config/pocket-systemctl/telegram.env")
+# ntfy: KEY=VALUE files holding NTFY_TOPIC, the first one that has it wins.
+NTFY_ENV_FILES = [os.path.expanduser(p) for p in CFG.get("ntfy_env_files", ["~/.config/pocket-systemctl/ntfy.env"])]
+NTFY = CFG.get("ntfy_server", "https://ntfy.sh")
+INBOX = _path("inbox_jsonl")               # optional: every Telegram alert is also appended to this file (last 200)
+STATE = _path("state_dir") or os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "notify-failure")
+COOLDOWN_S = CFG.get("cooldown_hours", 6) * 3600
+LOOP_THRESHOLD = CFG.get("loop_threshold", 4)
+# unit: [failures, window in minutes]
+THRESHOLDS = {k: tuple(v) for k, v in CFG.get("thresholds", {}).items()}
+# unit: journal messages of a failure that will not repeat: alert at the first one, whatever the threshold
+IMMEDIATE_MESSAGES = CFG.get("immediate_messages", {})
+WATCHED_VENDOR_UNITS = set(CFG.get("watched_vendor_units", []))
+EXCLUDED_UNITS = set(CFG.get("excluded_units", []))
+EXCLUDED_REGEX = [re.compile(r"^(notify-failure@|run-[pru]\d|[0-9a-f]{64}-[0-9a-f]+\.)")] + [
+    re.compile(r) for r in CFG.get("excluded_regex", [])]
+# Optional commands (argument lists). already_reported_command UNIT: exit 0 means someone else already told you.
+ALREADY_REPORTED = CFG.get("already_reported_command", [])
+# repair_command UNIT WORKDIR, message on stdin: starts whatever fixes it; its last output line is added to the alert.
+REPAIR = CFG.get("repair_command", [])
+REPAIR_SKIP = re.compile(CFG.get("repair_skip_regex") or r"(?!)")
+
+
+def run(*cmd):
+    return subprocess.run(cmd, capture_output=True, text=True).stdout.strip()
+
+
+def props(unit, *names):
+    out = run("systemctl", "--user", "show", unit, *[a for n in names for a in ("-p", n)])
+    return dict(l.split("=", 1) for l in out.splitlines() if "=" in l)
+
+
+def ignored(unit, p):
+    """Reason not to alert for this unit, or None."""
+    if unit in EXCLUDED_UNITS or any(r.search(unit) for r in EXCLUDED_REGEX):
+        return "test or excluded unit"
+    if p.get("LoadState") == "not-found" or p.get("Transient") == "yes":
+        return "transient unit (systemd-run, podman healthcheck)"
+    frag = p.get("FragmentPath", "")
+    if unit not in WATCHED_VENDOR_UNITS and (frag.startswith("/usr/") or "/generator.late/" in frag):
+        return f"unit from a package ({frag})"
+    return None
+
+
+def journal_since_start(unit, p):
+    since = p.get("InactiveExitTimestamp") or ""
+    args = ["journalctl", "--user", "-u", unit, "-o", "cat", "--no-pager"]
+    args += ["--since", " ".join(since.split()[1:3])] if since else ["-n", "200"]
+    return run(*args)
+
+
+def failures(unit, minutes):
+    return run("journalctl", "--user", "-u", unit, "--since", f"-{minutes}min", "-o", "cat", "--no-pager").count(
+        "Failed with result")
+
+
+def read_key(path, *keys):
+    values = {}
+    try:
+        with open(path, encoding="utf-8") as f:
+            for l in f:
+                if "=" in l and not l.lstrip().startswith("#"):
+                    k, v = l.split("=", 1)
+                    values[k.strip()] = v.strip().strip("'\"")
+    except OSError:
+        pass
+    return next((values[k] for k in keys if values.get(k)), "")
+
+
+def telegram(unit, text):
+    """False when Telegram is not configured or refuses 3 times (ntfy takes over)."""
+    token = read_key(TELEGRAM_ENV, "TELEGRAM_BOT_TOKEN")
+    chat = read_key(TELEGRAM_ENV, "TELEGRAM_HOME_CHANNEL", "TELEGRAM_CHAT_ID")
+    if not (token and chat):
+        print(f"{unit}: no Telegram bot in {TELEGRAM_ENV}, falling back to ntfy", file=sys.stderr)
+        return False
+    for start in range(0, max(1, len(text)), 4000):
+        body = urllib.parse.urlencode({"chat_id": chat, "text": text[start:start + 4000],
+                                       "disable_web_page_preview": "true"}).encode()
+        for attempt in range(3):
+            try:
+                with urllib.request.urlopen(f"https://api.telegram.org/bot{token}/sendMessage", body, timeout=15) as r:
+                    print(f"{unit}: alert sent (Telegram HTTP {r.status})")
+                    break
+            except OSError as exc:
+                print(f"{unit}: Telegram send failed ({type(exc).__name__}), attempt {attempt + 1}/3", file=sys.stderr)
+                time.sleep(10)
+        else:
+            return False
+    return True
+
+
+def note_inbox(unit, summary, extra=""):
+    if not INBOX:
+        return
+    try:
+        os.makedirs(os.path.dirname(INBOX), exist_ok=True)
+        lines = []
+        if os.path.exists(INBOX):
+            with open(INBOX, encoding="utf-8", errors="replace") as f:
+                lines = [l for l in f.read().splitlines() if l.strip()]
+        lines.append(json.dumps({"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "source": "systemd", "id": unit,
+                                 "status": "failed", "summary": summary[:240], "repair": extra}, ensure_ascii=False))
+        with open(INBOX, "w", encoding="utf-8") as f:
+            f.write("\n".join(lines[-200:]) + "\n")
+    except OSError as exc:
+        print(f"{unit}: cannot write {INBOX}: {exc}", file=sys.stderr)
+
+
+def working_directory(p):
+    """Git repository the unit points to (WorkingDirectory, ExecStart or unit file), else the home directory."""
+    home = os.path.expanduser("~")
+    for text in (p.get("WorkingDirectory", ""), p.get("ExecStart", ""), p.get("FragmentPath", "")):
+        for m in re.findall(r"/[^\s;\"'{}]+", text or ""):
+            cur = os.path.realpath(m)
+            cur = cur if os.path.isdir(cur) else os.path.dirname(cur)
+            while cur.startswith(home + os.sep):
+                if os.path.exists(os.path.join(cur, ".git")):
+                    return cur
+                cur = os.path.dirname(cur)
+    return home
+
+
+def repair(unit, p, message):
+    """Runs repair_command; returns its last output line, or "". The command handles duplicates itself."""
+    if not REPAIR or REPAIR_SKIP.search(unit) or unit.startswith("notify-failure-dryrun"):
+        return ""
+    cmd = [os.path.expanduser(c) for c in REPAIR] + [unit, working_directory(p)]
+    env = {k: v for k, v in os.environ.items() if k not in ("INVOCATION_ID", "JOURNAL_STREAM")}
+    try:
+        r = subprocess.run(cmd, input=message, capture_output=True, text=True, timeout=60, env=env)
+    except (OSError, subprocess.SubprocessError) as exc:
+        print(f"{unit}: repair command failed: {exc}", file=sys.stderr)
+        return ""
+    if r.returncode:
+        print(f"{unit}: repair command refused: {(r.stderr or r.stdout).strip()[-200:]}", file=sys.stderr)
+        return ""
+    return r.stdout.strip().splitlines()[-1] if r.stdout.strip() else ""
+
+
+def already_reported(unit):
+    if not ALREADY_REPORTED:
+        return False
+    try:
+        cmd = [os.path.expanduser(c) for c in ALREADY_REPORTED] + [unit]
+        return subprocess.run(cmd, capture_output=True, timeout=60).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def main():
+    unit = sys.argv[1]
+    p = props(unit, "LoadState", "Transient", "FragmentPath", "SubState", "ActiveState", "Restart", "Type",
+              "InactiveExitTimestamp", "InactiveExitTimestampMonotonic")
+    why = ignored(unit, p)
+    if why:
+        print(f"{unit}: {why}, no alert")
+        return 0
+    if "stopping" in (run("systemctl", "--user", "is-system-running"), run("systemctl", "is-system-running")):
+        print(f"{unit}: shutting down, no alert")
+        return 0
+    # systemd 259 triggers OnFailure= at every failure, even when Restart= restarts the unit: such a unit is not
+    # broken yet. It is once its start limit is reached (Result=start-limit-hit). A slow loop never hits the limit,
+    # hence the count of failures in one hour.
+    restarting = p.get("SubState", "").startswith("auto-restart") or (
+        p.get("Restart", "no") != "no" and p.get("ActiveState") in ("active", "activating", "reloading"))
+    if restarting:
+        n = failures(unit, 60)
+        if n < LOOP_THRESHOLD:
+            print(f"{unit}: systemd is restarting it by itself ({p.get('SubState')}, {n} failure(s) in 1 h), no alert")
+            return 0
+        print(f"{unit}: {n} failures in 1 h while systemd keeps restarting it: alert")
+    if already_reported(unit):
+        print(f"{unit}: already reported, no alert")
+        return 0
+    need, window = THRESHOLDS.get(unit, (1, 0))
+    if need > 1 and not any(m in journal_since_start(unit, p) for m in IMMEDIATE_MESSAGES.get(unit, ())):
+        n = failures(unit, window)
+        if n < need:
+            print(f"{unit}: {n} failure(s) in {window} min, threshold {need}: no alert")
+            return 0
+    os.makedirs(STATE, exist_ok=True)
+    mark = os.path.join(STATE, unit)
+    try:
+        last = os.path.getmtime(mark)
+    except OSError:
+        last = 0
+    # oneshot units are discrete runs: every failure alerts, even within the cooldown
+    if p.get("Type") != "oneshot" and time.time() - last < COOLDOWN_S:
+        print(f"{unit}: already reported at {time.strftime('%H:%M', time.localtime(last))}, no new alert yet")
+        return 0
+
+    show = props(unit, "Result", "ExecMainStatus", "Description", "WorkingDirectory", "ExecStart")
+    p.update(show)
+    lines = run("journalctl", "--user", "-u", unit, "-n", "50", "-o", "cat", "--no-pager").splitlines()
+    lines = [re.sub(r"\x1b\[[0-9;]*m", "", l)[:160] for l in lines if l.strip() and "Triggering OnFailure" not in l]
+    title = f"{socket.gethostname().split('.')[0]}: {unit} failed"
+    body = (f"{show.get('Description', '')}\nResult: {show.get('Result', '?')} (code {show.get('ExecMainStatus', '?')})\n"
+            + "\n".join(lines[-50:]) + f"\n\nSee: journalctl --user -u {unit} -n 50")
+
+    if unit.startswith("notify-failure-dryrun"):
+        print(f"[dry run, nothing sent] {title}\n{body}")
+        open(mark, "w").close()
+        return 0
+    fix = repair(unit, p, body)
+    text = f"⚠️ {title}\n{body}" + (f"\n\nRepair: {fix}" if fix else "")
+    summary = (lines[-1] if lines else show.get("Description", "")) or f"{unit} failed"
+    if telegram(unit, text):
+        note_inbox(unit, summary, fix)
+        open(mark, "w").close()
+        return 0
+    topic = next(filter(None, (read_key(f, "NTFY_TOPIC") for f in NTFY_ENV_FILES)), "")
+    if not topic:
+        print(f"NTFY_TOPIC missing from {' and '.join(NTFY_ENV_FILES)}: alert not sent", file=sys.stderr)
+        return 1
+    msg = {"topic": topic, "title": title, "message": body + (f"\n\nRepair: {fix}" if fix else ""), "priority": 4, "tags": ["warning"]}
+    req = urllib.request.Request(NTFY, json.dumps(msg).encode("utf-8"), {"Content-Type": "application/json"})
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=15) as r:
+                print(f"{unit}: alert sent (ntfy HTTP {r.status})")
+                open(mark, "w").close()
+                return 0
+        except OSError as exc:
+            print(f"{unit}: ntfy send failed ({exc}), attempt {attempt + 1}/3", file=sys.stderr)
+            time.sleep(20)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

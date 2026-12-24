@@ -1,0 +1,10 @@
+// /etc/polkit-1/rules.d/: start, stop and restart of the listed system units, for one user, without a password.
+// Keep the list equal to the system units of services.json.
+polkit.addRule(function(action, subject) {
+  var units = ["bluetooth.service"];
+  if (action.id == "org.freedesktop.systemd1.manage-units" && subject.user == "alice" &&
+      units.indexOf(action.lookup("unit")) >= 0 &&
+      ["start", "stop", "restart"].indexOf(action.lookup("verb")) >= 0) {
+    return polkit.Result.YES;
+  }
+});
