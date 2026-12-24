@@ -3,3 +3,5 @@ __pycache__/
 /services.json
 *.env
 kuma/config.json
+.ruff_cache/
+.venv/

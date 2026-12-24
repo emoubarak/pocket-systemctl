@@ -1,5 +1,14 @@
 """The server, with stub systemctl, journalctl, podman and systemd-run on PATH: no real unit is ever touched."""
-import json, os, shutil, stat, subprocess, sys, tempfile, threading, unittest, urllib.error, urllib.request
+import json
+import os
+import shutil
+import stat
+import subprocess
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock

@@ -2,10 +2,12 @@
 
 The engine is this repository; your list of services, names and secrets stay in a folder of your own.
 
-`$POCKET_SYSTEMCTL_HOME` (default `~/.config/pocket-systemctl`) holds `config.json` and `services.json`. When it has no
+`$POCKET_SYSTEMCTL_HOME` (default `~/.config/pocket-systemctl`) holds `config.toml` (or `config.json`, the same keys) and `services.json`. When it has no
 `services.json`, the files of `examples/` are used.
 
-## config.json (every key optional)
+## config.toml or config.json (every key optional)
+
+`POCKET_SYSTEMCTL_CONFIG` names another file. With both files in the folder, a `config.toml` that sets at least one key wins.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -44,10 +46,13 @@ systemctl --user daemon-reload
 ```
 
 Put `drop-ins/55-loop-limit.conf` in `<unit>.d/` for long-running services with `Restart=`.
-Settings in `~/.config/pocket-systemctl/notify.json` (or `$NOTIFY_CONFIG`), all optional:
+Settings in `notify.json` of the instance folder (or `$NOTIFY_CONFIG`), all optional. To use your own notifier, set
+`notify_command`, an argument list, there or in `config.toml`: it receives `{"tool", "title", "body", "url", "level"}` as
+JSON on stdin. Telegram and ntfy are used when it is not set, or when it fails.
 
 | Key | Meaning |
 |---|---|
+| `notify_command` | Your notifier, message as JSON on stdin |
 | `telegram_env` | File with `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` (or `TELEGRAM_HOME_CHANNEL`) |
 | `ntfy_env_files`, `ntfy_server` | Files with `NTFY_TOPIC`; used when Telegram is absent or refuses |
 | `inbox_jsonl` | Append each Telegram alert to this file |

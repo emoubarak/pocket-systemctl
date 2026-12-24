@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""pocket-systemctl: a phone page to start, stop and restart systemd units and podman stacks and read their logs.
+
+Config: ~/.config/pocket-systemctl/config.toml (or config.json), POCKET_SYSTEMCTL_HOME moves the folder,
+POCKET_SYSTEMCTL_CONFIG names the file.
+"""
+import argparse
+import json
+import os
+import pathlib
+import shutil
+import sys
+
+ENGINE_DIR = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(ENGINE_DIR))
+
+import verbs  # noqa: E402
+
+TEMPLATE = """# pocket-systemctl configuration. Every key is optional; all keys: docs/instance.md
+# The page lists the units of services.json in this folder (without it, the examples are shown).
+# host = "127.0.0.1"
+# port = 8440
+# title = "Services"
+# notify_command = ["my-notifier"]   # failure alerts: gets a JSON message on stdin
+"""
+
+
+def server():
+    import server as module
+    return module
+
+
+def config_path():
+    return server().config_file()
+
+
+def settings():
+    user = server().read_config(config_path()) or server().settings()
+    return {"host": "127.0.0.1", "port": 8440, "title": "Services", **user}
+
+
+def checks():
+    out = []
+    try:
+        count = len(server().items())
+        where = "" if server().HOME == server().user_dir() else " (from examples/: no services.json of yours)"
+        out.append(("ok" if not where else "warning", "services", f"{count} listed{where}"))
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        out.append(("failure", "services", f"{type(error).__name__}: {error}"))
+    out.append(("ok", "systemctl", shutil.which("systemctl")) if shutil.which("systemctl")
+               else ("failure", "systemctl", "not found"))
+    if not shutil.which("podman"):
+        out.append(("warning", "podman", "not found: stacks cannot be shown"))
+    if settings().get("host") not in ("127.0.0.1", "localhost", "::1"):
+        out.append(("warning", "host", "there is no login: keep this address on a private network"))
+    path = os.environ.get("NOTIFY_CONFIG") or os.path.join(server().user_dir(), "notify.json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            json.load(f)
+        out.append(("ok", "alerts", path))
+    except FileNotFoundError:
+        pass
+    except (OSError, ValueError) as error:
+        out.append(("failure", "alerts", f"{path}: {error}"))
+    return out
+
+
+def build_tool():
+    return verbs.Tool("pocket-systemctl", str(ENGINE_DIR / "pocket-systemctl"), config_path, TEMPLATE, settings,
+                      units={"pocket-systemctl": ("serve", ())}, checks=checks, variables=("NOTIFY_CONFIG",),
+                      minimum=(3, 10))
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="pocket-systemctl", description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="command", required=True)
+    sub.add_parser("serve", help="run the web page (HOST and PORT override the config)")
+    verbs.add_common_verbs(sub)
+    a = ap.parse_args(argv)
+    if a.command == "serve":
+        server().main()
+        return 0
+    try:
+        return verbs.run_common_verb(build_tool(), a)
+    except (OSError, ValueError) as error:   # server.py reads the config when imported
+        if a.command == "doctor":
+            row = {"status": "failure", "name": "config", "detail": str(error)}
+            print(json.dumps([row]) if a.json else f"[failure] config: {error}")
+            return 1
+        print(f"pocket-systemctl: cannot read the configuration: {error}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,6 @@
+name = "pocket-systemctl"
+summary = "A phone page to start, stop and restart systemd units and podman stacks and read their logs."
+command = "pocket-systemctl"
+skill = "skills/pocket-systemctl"
+approvals = false
+engine = false

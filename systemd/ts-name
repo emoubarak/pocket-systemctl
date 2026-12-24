@@ -15,7 +15,11 @@ Names file ($TS_NAMES_FILE, default ~/.config/pocket-systemctl/ts-names.json): {
 Sockets in $TS_NAMES_RUNTIME (default $XDG_RUNTIME_DIR/ts-names), auth key in $TS_NAMES_AUTHKEY
 (default ~/.config/pocket-systemctl/ts-authkey).
 """
-import json, os, subprocess, sys, time
+import json
+import os
+import subprocess
+import sys
+import time
 from pathlib import Path
 
 CONF = Path.home() / ".config/pocket-systemctl"

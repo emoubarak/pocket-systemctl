@@ -1,4 +1,12 @@
-import contextlib, importlib.machinery, importlib.util, io, json, os, shutil, tempfile, time, unittest
+import contextlib
+import importlib.machinery
+import importlib.util
+import io
+import json
+import os
+import shutil
+import tempfile
+import unittest
 from pathlib import Path
 from unittest import mock
 
@@ -79,6 +87,20 @@ class NotifyFailure(unittest.TestCase):
     def test_repair_command_line_is_returned(self):
         self.nf.REPAIR = ["sh", "-c", 'cat >/dev/null; echo "ticket for $1"', "-"]
         self.assertEqual(self.nf.repair("web.service", {}, "boom"), "ticket for web.service")
+
+    def test_notify_command_receives_the_message(self):
+        out = self.tmp / "message.json"
+        self.nf.NOTIFY_COMMAND = ["sh", "-c", 'cat > "$1"', "-", str(out)]
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertTrue(self.nf.command_alert("web.service", "web failed", "boom"))
+        message = json.loads(out.read_text())
+        self.assertEqual((message["tool"], message["title"], message["body"], message["level"]),
+                         ("pocket-systemctl", "web failed", "boom", "error"))
+
+    def test_a_failing_notify_command_leaves_the_other_channels(self):
+        self.nf.NOTIFY_COMMAND = ["false"]
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertFalse(self.nf.command_alert("web.service", "web failed", "boom"))
 
     def test_long_telegram_message_and_inbox(self):
         calls = []

@@ -5,34 +5,71 @@ The browser only ever sends an identifier listed in services.json and a known ac
 comes from the client. There is no login: listen on localhost or on a private network (VPN), never on the Internet.
 
 Configuration (see docs/instance.md): $POCKET_SYSTEMCTL_HOME (default ~/.config/pocket-systemctl) holds
-config.json and services.json. Without a services.json there, the files of examples/ are used.
+config.toml (or config.json) and services.json. Without a services.json there, the files of examples/ are used.
 
 Reusable from another program (load this file by path): run, unit_state, job_failed, act, logs, TAILNET. index.html
 carries four HTML comments (HEAD, TOP, DIALOGS, HOOKS) and reads window.HOOKS (top, extra, phrases).
 """
-import concurrent.futures, datetime, json, os, socket, subprocess, sys, time, urllib.parse
+import concurrent.futures
+import datetime
+import json
+import os
+import socket
+import subprocess
+import sys
+import time
+import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 DIR = os.path.dirname(os.path.abspath(__file__))
 
 
-def instance_dir():
+def user_dir():
+    """The instance folder: POCKET_SYSTEMCTL_HOME, else ~/.config/pocket-systemctl."""
     home = os.environ.get("POCKET_SYSTEMCTL_HOME") or os.path.join(
         os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "pocket-systemctl")
-    home = os.path.expanduser(home)
+    return os.path.expanduser(home)
+
+
+def instance_dir():
+    """Where services.json is read from: the instance folder, else examples/."""
+    home = user_dir()
     return home if os.path.isfile(os.path.join(home, "services.json")) else os.path.join(DIR, "examples")
 
 
 HOME = instance_dir()
 
 
-def settings():
-    """config.json of the instance; every key is optional."""
+def config_file():
+    """The configuration file: POCKET_SYSTEMCTL_CONFIG, else config.toml or config.json of the instance folder."""
+    named = os.environ.get("POCKET_SYSTEMCTL_CONFIG")
+    if named:
+        return os.path.expanduser(named)
+    toml, old = (os.path.join(user_dir(), n) for n in ("config.toml", "config.json"))
+    # config.json is the older format and stays read; a config.toml next to it wins only if it sets something
+    if os.path.isfile(old) and not (os.path.isfile(toml) and read_config(toml)):
+        return old
+    return toml
+
+
+def read_config(path):
+    """A .toml or .json configuration file; {} when it does not exist."""
     try:
-        with open(os.path.join(HOME, "config.json"), encoding="utf-8") as f:
+        with open(path, "rb") as f:
+            if path.endswith(".toml"):
+                import tomllib  # Python 3.11
+                return tomllib.load(f)
             return json.load(f)
     except FileNotFoundError:
         return {}
+
+
+def settings():
+    """The instance's configuration (every key is optional), else the one of examples/ when the folder has none."""
+    path = config_file()
+    if not os.path.isfile(path) and HOME != user_dir():
+        return read_config(os.path.join(HOME, "config.json"))
+    return read_config(path)
 
 
 CONFIG = settings()

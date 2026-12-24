@@ -2,7 +2,11 @@
 """notify-failure UNIT: phone alert (Telegram, ntfy as a fallback) when a systemd user unit fails.
 
 Plug it on every service with a global drop-in (see docs/instance.md): OnFailure=notify-failure@%n.service.
-Settings: the JSON file $NOTIFY_CONFIG (default ~/.config/pocket-systemctl/notify.json), every key optional.
+Settings: the JSON file $NOTIFY_CONFIG (default notify.json in $POCKET_SYSTEMCTL_HOME, else in
+~/.config/pocket-systemctl), every key optional.
+
+notify_command (argument list, in notify.json or in config.toml of the same folder): your own way to be told. It gets
+{"tool", "title", "body", "url", "level"} as JSON on stdin. When it fails, Telegram and ntfy are still tried.
 
 What does not alert (the unit keeps its OnFailure=):
 - transient units (systemd-run, podman healthchecks) and units from a package (/usr), except watched_vendor_units;
@@ -25,9 +29,11 @@ import time
 import urllib.parse
 import urllib.request
 
+FOLDER = os.path.expanduser(os.environ.get("POCKET_SYSTEMCTL_HOME") or "~/.config/pocket-systemctl")
+
 
 def _load():
-    path = os.environ.get("NOTIFY_CONFIG") or os.path.expanduser("~/.config/pocket-systemctl/notify.json")
+    path = os.environ.get("NOTIFY_CONFIG") or os.path.join(FOLDER, "notify.json")
     try:
         with open(path, encoding="utf-8") as f:
             return json.load(f)
@@ -36,6 +42,21 @@ def _load():
 
 
 CFG = _load()
+
+
+def _notify_command():
+    """notify.json first, else config.toml next to it (read only when Python has tomllib, 3.11)."""
+    if CFG.get("notify_command"):
+        return CFG["notify_command"]
+    try:
+        import tomllib
+        with open(os.path.join(FOLDER, "config.toml"), "rb") as f:
+            return tomllib.load(f).get("notify_command") or []
+    except (ImportError, OSError, ValueError):
+        return []
+
+
+NOTIFY_COMMAND = _notify_command()
 
 
 def _path(key, default=""):
@@ -132,6 +153,24 @@ def telegram(unit, text):
                 time.sleep(10)
         else:
             return False
+    return True
+
+
+def command_alert(unit, title, body):
+    """True when notify_command took the message. Without one, False."""
+    if not NOTIFY_COMMAND:
+        return False
+    message = json.dumps({"tool": "pocket-systemctl", "title": title, "body": body, "url": "", "level": "error"})
+    try:
+        argv = [os.path.expanduser(c) for c in NOTIFY_COMMAND]
+        r = subprocess.run(argv, input=message, capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError) as exc:
+        print(f"{unit}: notify_command failed: {exc}", file=sys.stderr)
+        return False
+    if r.returncode:
+        print(f"{unit}: notify_command exited {r.returncode}: {r.stderr.strip()[-200:]}", file=sys.stderr)
+        return False
+    print(f"{unit}: alert sent (notify_command)")
     return True
 
 
@@ -250,7 +289,7 @@ def main():
     fix = repair(unit, p, body)
     text = f"⚠️ {title}\n{body}" + (f"\n\nRepair: {fix}" if fix else "")
     summary = (lines[-1] if lines else show.get("Description", "")) or f"{unit} failed"
-    if telegram(unit, text):
+    if command_alert(unit, title, body + (f"\n\nRepair: {fix}" if fix else "")) or telegram(unit, text):
         note_inbox(unit, summary, fix)
         open(mark, "w").close()
         return 0

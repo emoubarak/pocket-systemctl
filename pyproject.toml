@@ -1,0 +1,14 @@
+[project]
+name = "pocket-systemctl"
+version = "0.1.0"
+description = "A phone page to start, stop and restart systemd units and podman stacks and read their logs."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = []
+
+[dependency-groups]
+dev = ["ruff"]
+
+[tool.uv]
+package = false
