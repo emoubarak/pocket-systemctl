@@ -17,9 +17,9 @@ import argparse
 import json
 import os
 import secrets
-import sys
 import string
 import subprocess
+import sys
 import threading
 from pathlib import Path
 
