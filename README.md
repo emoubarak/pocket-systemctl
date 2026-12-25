@@ -18,6 +18,7 @@ Linux with systemd, Python 3.10 or later (3.11 for a `config.toml`), no dependen
 
 ```sh
 git clone https://github.com/emoubarak/pocket-systemctl ~/pocket-systemctl
+mkdir -p ~/.local/bin
 ln -s ~/pocket-systemctl/pocket-systemctl ~/.local/bin/pocket-systemctl
 pocket-systemctl install --enable      # http://127.0.0.1:8440, with the list of examples/
 pocket-systemctl doctor
