@@ -1,24 +1,16 @@
 # pocket-systemctl
 
-A phone-friendly web page to start, stop and restart systemd units and podman-compose stacks, and read their logs.
-One Python file, one HTML file, no dependency, no database.
+<p align="center"><img src="docs/page.png" alt="The page on a phone: failed and stopped services first, the menu of a row, the confirmation before stopping" width="90%"></p>
 
-![The page on a phone: failed and stopped services first, the menu of a row, the confirmation before stopping](docs/page.png)
+**Restart a failed service from your phone, without opening an SSH session.** A web page to start, stop and restart
+systemd units and podman-compose stacks, and read their logs.
 
-## What it does
+- **What is broken comes first.** Failed, half-running and stopped services, and timers whose last job failed.
+- **Hard to tap the wrong thing.** A row shows the action that repairs it; Stop sits in the menu and asks to confirm.
+- **Only your list.** The browser sends an identifier from your `services.json`; it can never name a unit or a command.
 
-- Failed, half-running and stopped services come first; a timer whose last job failed is flagged too.
-- A row shows only the action that repairs it. Stop and Disable sit at the bottom of its menu and ask for confirmation.
-- User units, system units (through polkit and sudoers), user units of another account, and podman-compose projects.
-- Start at boot, last 150 lines of the journal or of any container.
-- Installable as an app (PWA), light and dark, can live in an iframe of a dashboard.
-
-## Security
-
-There is **no login**. Keep it on `127.0.0.1` (the default) or on a private network such as a VPN. Never expose it
-to the Internet. The browser only sends an identifier from your `services.json` and a known action: it can never
-name a unit or a command. Requests with an unknown `Host` header are refused (DNS rebinding), and actions require a
-custom header (cross-site forms).
+One Python file, one HTML file, no dependency, no database. There is no login: keep it on your machine or a private
+network, and read [Security](#security).
 
 ## Install
 
@@ -30,6 +22,23 @@ ln -s ~/pocket-systemctl/pocket-systemctl ~/.local/bin/pocket-systemctl
 pocket-systemctl install --enable      # http://127.0.0.1:8440, with the list of examples/
 pocket-systemctl doctor
 ```
+
+Before you write your own list, `doctor` prints:
+
+```
+[ok] python: 3.14
+[ok] config: ~/.config/pocket-systemctl/config.toml
+[warning] services: 5 listed (from examples/: no services.json of yours)
+[ok] systemctl: /usr/bin/systemctl
+```
+
+## What it does
+
+- Failed, half-running and stopped services come first; a timer whose last job failed is flagged too.
+- A row shows only the action that repairs it. Stop and Disable sit at the bottom of its menu and ask for confirmation.
+- User units, system units (through polkit and sudoers), user units of another account, and podman-compose projects.
+- Start at boot, last 150 lines of the journal or of any container.
+- Installable as an app (PWA), light and dark, can live in an iframe of a dashboard.
 
 ## Use
 
@@ -55,6 +64,13 @@ Each one works on its own and is off until you install it.
 | `systemd/notify-failure` | Alert (your `notify_command`, Telegram or ntfy) when any user unit fails, without the noise of transient units and restart loops |
 | `systemd/ts-name` | One Tailscale name per app, so Android stops mixing up web apps served on different ports of one host |
 | `kuma/` | Declare Uptime Kuma monitors from a JSON file, heartbeats for services without a port, states in the terminal |
+
+## Security
+
+There is **no login**. Keep it on `127.0.0.1` (the default) or on a private network such as a VPN. Never expose it
+to the Internet. The browser only sends an identifier from your `services.json` and a known action: it can never
+name a unit or a command. Requests with an unknown `Host` header are refused (DNS rebinding), and actions require a
+custom header (cross-site forms).
 
 ## Scope
 
