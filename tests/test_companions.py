@@ -31,6 +31,15 @@ class Kuma(unittest.TestCase):
         self.assertEqual(seed.wanted_tags({"tags": ["a"], "pc": "b", "categorie": "c"}), ["a", "b", "c"])
         self.assertEqual((seed.old_name({"old_name": "x"}), seed.old_name({"ancien_nom": "y"})), ("x", "y"))
 
+    def test_resend_interval_is_daily_when_configured(self):
+        with mock.patch.dict(sys.modules, {"socketio": types.ModuleType("socketio")}):
+            seed = load("kuma/seed_kuma.py")
+        cfg = {"default_interval_s": 60, "default_retries": 2, "default_resend_s": 86400}
+        self.assertEqual(seed.build_monitor({"name": "x", "type": "http", "url": "http://x", "interval": 120}, cfg, 3)["resendInterval"], 720)
+        self.assertEqual(seed.build_monitor({"name": "x", "type": "http", "url": "http://x"}, cfg, 3)["resendInterval"], 1440)
+        self.assertEqual(seed.build_monitor({"name": "x", "type": "http", "url": "http://x"}, {**cfg, "default_resend_s": 0}, 3)["resendInterval"], 0)
+        self.assertEqual(seed.build_monitor({"name": "x", "type": "http", "url": "http://x", "resend_interval_s": 3600}, cfg, 3)["resendInterval"], 60)
+
     def test_heartbeat_only_for_a_stable_unit(self):
         push = load("kuma/push_units.py")
         tmp = Path(tempfile.mkdtemp())

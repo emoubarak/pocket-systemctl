@@ -5,6 +5,7 @@
   "kuma_unit": "kuma.service",
   "default_interval_s": 60,
   "default_retries": 2,
+  "default_resend_s": 86400,
   "ntfy": {"name": "Phone", "server": "https://ntfy.sh", "topic_file": "~/.config/pocket-systemctl/ntfy.env", "topic_key": "NTFY_TOPIC"},
   "services": [
     {"name": "services page", "url": "http://127.0.0.1:8440/", "type": "http", "tags": ["Admin"]},

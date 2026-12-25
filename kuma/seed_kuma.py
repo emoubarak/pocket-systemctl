@@ -40,14 +40,16 @@ def build_monitor(svc, defaults, notif_id=None):
     mtype = svc.get("type", "http")
 
     # Common base: the defaults of the web front end (EditMonitor.vue), so the monitor stays editable in the UI.
+    interval = svc.get("interval", defaults["default_interval_s"])
+    resend_s = svc.get("resend_interval_s", defaults.get("default_resend_s", 0))  # 0 = notify once, then never again
     monitor = {
         "name": svc["name"],
         "type": mtype,
         "parent": None,
         "method": "GET",
-        "interval": svc.get("interval", defaults["default_interval_s"]),
+        "interval": interval,
         "retryInterval": svc.get("retry_interval", defaults["default_interval_s"]),
-        "resendInterval": 0,
+        "resendInterval": round(resend_s / interval) if resend_s else 0,
         "maxretries": svc.get("retries", defaults["default_retries"]),
         "retryOnlyOnStatusCodeFailure": False,
         "notificationIDList": {str(notif_id): True} if notif_id else {},
