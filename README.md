@@ -1,16 +1,31 @@
+<div align="center">
+
 # pocket-systemctl
 
-<p align="center"><img src="docs/page.png" alt="The page on a phone: failed and stopped services first, the menu of a row, the confirmation before stopping" width="90%"></p>
+**Phone-friendly self-hosted UI to start, stop, restart, and inspect `systemd` units and `podman-compose` stacks without SSH.**
 
-**Restart a failed service from your phone, without opening an SSH session.** A web page to start, stop and restart
-systemd units and podman-compose stacks, and read their logs.
+[![License: MIT](https://img.shields.io/badge/license-MIT-3a9bff)](LICENSE)
+![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3a9bff)
+![Zero Dependencies](https://img.shields.io/badge/dependencies-stdlib%20only-30d158)
 
-- **What is broken comes first.** Failed, half-running and stopped services, and timers whose last job failed.
-- **Hard to tap the wrong thing.** A row shows the action that repairs it; Stop sits in the menu and asks to confirm.
-- **Only your list.** The browser sends an identifier from your `services.json`; it can never name a unit or a command.
+<p>
+  <a href="#install">Quick Start</a> ·
+  <a href="#what-it-does">Features</a> ·
+  <a href="#use">Usage</a> ·
+  <a href="#security">Security</a>
+</p>
 
-One Python file, one HTML file, no dependency, no database. There is no login: keep it on your machine or a private
-network, and read [Security](#security).
+<img src="docs/page.png" alt="pocket-systemctl mobile UI: failed services first, one-tap restart, confirmed stop" width="85%">
+
+</div>
+
+---
+
+- **Broken services first:** failed, degraded, and stopped units (plus failed timers) float to the top automatically.
+- **Safe on a touchscreen:** each row exposes only the recovery action; Stop/Disable live behind a confirmation dialog.
+- **Strict allowlist:** the browser only sends IDs declared in your `services.json`, never arbitrary unit names or shell commands.
+
+One Python file, one HTML file, zero dependencies, no database. Keep it on loopback or Tailscale ([Security](#security)).
 
 ## Install
 
