@@ -104,7 +104,9 @@ class Server(unittest.TestCase):
         self.assertIn("<title>My box</title>", page)
         self.assertIn('const HUB = "https://box.example.ts.net:8531";', page)
         self.assertNotIn("/*INITIAL*/null", page)
-        self.assertEqual(json.loads(get("/manifest.webmanifest")[1])["name"], "My box")
+        manifest = json.loads(get("/manifest.webmanifest")[1])
+        self.assertEqual(manifest["name"], "My box")
+        self.assertEqual(manifest["background_color"], "#141414")
         self.assertEqual(get("/api/status", Host="evil.example")[0], 403)
         self.assertEqual(get("/api/status", Host="services.example.ts.net")[0], 200)
         self.assertEqual(get("/api/web/start", b"")[0], 403)                      # no X-Services header
@@ -146,6 +148,32 @@ class Page(unittest.TestCase):
             out = subprocess.run(["node", "-e", fn + 'console.log(parseTs("2026-12-24T10:00:00+01:00").toISOString())'],
                                  capture_output=True, text=True, check=True, env=dict(os.environ, TZ=tz)).stdout
             self.assertEqual(out.strip(), "2026-12-24T09:00:00.000Z", tz)
+
+    def test_search_matches_name_desc_unit_and_project(self):
+        cases = [{"name": "Web app", "desc": "A small Flask app", "unit": "web.service"},
+                 {"name": "Shop", "project": "shop-stack", "desc": "Containers"}]
+        self.assertEqual(self.js("matches", f"{json.dumps(cases)}.map(x=>matches(x,'flask'))"), [True, False])
+        self.assertEqual(self.js("matches", f"{json.dumps(cases)}.map(x=>matches(x,'SHOP'))"), [False, True])
+        self.assertEqual(self.js("matches", f"{json.dumps(cases)}.map(x=>matches(x,'web.service'))"), [True, False])
+        self.assertEqual(self.js("matches", f"{json.dumps(cases)}.map(x=>matches(x,'  '))"), [True, True])
+
+    def test_picker_highlight_skips_disabled_options_and_wraps(self):
+        opts = [{"v": "a"}, {"v": "b", "d": True}, {"v": "c"}, {"v": "d", "d": True}, {"v": "e"}]
+        out = [self.js("pkMoveHot", f"pkMoveHot({json.dumps(opts)}, {h}, {d})")
+               for h, d in [(-1, 1), (0, 1), (2, 1), (4, 1), (0, -1), (4, -1), (-1, -1)]]
+        self.assertEqual(out, [0, 2, 4, 0, 4, 2, 4])
+
+    def test_page_uses_theme_picker_svg_icons_and_complete_states(self):
+        page = self.page
+        self.assertNotIn("<select", page.lower())
+        self.assertNotIn("⋯", page)
+        self.assertIn('aria-haspopup="listbox"', page)
+        self.assertIn("pkMoveHot", page)
+        self.assertIn('role="option"', page)
+        self.assertIn("No services yet", page)
+        self.assertIn("Cannot reach the server", page)
+        self.assertIn("Clear search", page)
+        self.assertIn("Retry", page)
 
 
 class OtherAccount(unittest.TestCase):

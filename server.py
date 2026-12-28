@@ -436,7 +436,7 @@ def manifest():
     icons = [{"src": f"/icons/icon-{n}.png", "sizes": f"{s}x{s}", "type": "image/png", "purpose": p}
              for n, s, p in (("192", 192, "any"), ("512", 512, "any"), ("maskable-512", 512, "maskable"))]
     return {"name": TITLE, "short_name": TITLE, "description": DESCRIPTION, "id": "/", "start_url": "/", "scope": "/",
-            "display": "standalone", "lang": "en", "background_color": "#000000", "theme_color": "#000000", "icons": icons}
+            "display": "standalone", "lang": "en", "background_color": "#141414", "theme_color": "#141414", "icons": icons}
 
 
 STATIC = {

@@ -22,6 +22,7 @@
 ---
 
 - **Broken services first:** failed, degraded, and stopped units (plus failed timers) float to the top automatically.
+- **Quiet, scannable list:** neutral chrome in light and dark, search (`/`), and All / Needs you / Stopped filters with counts.
 - **Safe on a touchscreen:** each row exposes only the recovery action; Stop/Disable live behind a confirmation dialog.
 - **Strict allowlist:** the browser only sends IDs declared in your `services.json`, never arbitrary unit names or shell commands.
 
@@ -51,7 +52,7 @@ Before you write your own list, `doctor` prints:
 ## What it does
 
 - Failed, half-running and stopped services come first; a timer whose last job failed is flagged too.
-- A row shows only the action that repairs it. Stop and Disable sit at the bottom of its menu and ask for confirmation.
+- A row shows only the action that repairs it. Its menu holds Restart, Log, Start at boot, the description and unit name; Stop and Disable ask for confirmation.
 - User units, system units (through polkit and sudoers), user units of another account, and podman-compose projects.
 - Start at boot, last 150 lines of the journal or of any container.
 - Installable as an app (PWA), light and dark, can live in an iframe of a dashboard.
