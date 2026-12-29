@@ -436,13 +436,15 @@ def manifest():
     icons = [{"src": f"/icons/icon-{n}.png", "sizes": f"{s}x{s}", "type": "image/png", "purpose": p}
              for n, s, p in (("192", 192, "any"), ("512", 512, "any"), ("maskable-512", 512, "maskable"))]
     return {"name": TITLE, "short_name": TITLE, "description": DESCRIPTION, "id": "/", "start_url": "/", "scope": "/",
-            "display": "standalone", "lang": "en", "background_color": "#141414", "theme_color": "#141414", "icons": icons}
+            "display": "standalone", "lang": "en", "background_color": "#09090b", "theme_color": "#09090b", "icons": icons}
 
 
 STATIC = {
     "/favicon.svg": ("favicon.svg", "image/svg+xml"), "/favicon.ico": ("favicon.svg", "image/svg+xml"),
     "/icons/icon-192.png": ("icons/icon-192.png", "image/png"), "/icons/icon-512.png": ("icons/icon-512.png", "image/png"),
     "/icons/icon-maskable-512.png": ("icons/icon-maskable-512.png", "image/png"),
+    "/fonts/Geist.woff2": ("fonts/Geist.woff2", "font/woff2"),
+    "/fonts/GeistMono.woff2": ("fonts/GeistMono.woff2", "font/woff2"),
     "/fonts/Inter.woff2": ("fonts/Inter.woff2", "font/woff2"),
 }
 

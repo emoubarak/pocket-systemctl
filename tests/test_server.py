@@ -106,7 +106,7 @@ class Server(unittest.TestCase):
         self.assertNotIn("/*INITIAL*/null", page)
         manifest = json.loads(get("/manifest.webmanifest")[1])
         self.assertEqual(manifest["name"], "My box")
-        self.assertEqual(manifest["background_color"], "#141414")
+        self.assertEqual(manifest["background_color"], "#09090b")
         self.assertEqual(get("/api/status", Host="evil.example")[0], 403)
         self.assertEqual(get("/api/status", Host="services.example.ts.net")[0], 200)
         self.assertEqual(get("/api/web/start", b"")[0], 403)                      # no X-Services header
