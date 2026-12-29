@@ -721,7 +721,7 @@ document.addEventListener("scroll", e => {
 const THEMES=["auto","light","dark"], TLABEL={auto:"auto",light:"light",dark:"dark"};
 const THEME_OPTS=[{v:"auto",l:"Auto",ic:"monitor"},{v:"light",l:"Light",ic:"sun"},{v:"dark",l:"Dark",ic:"moon"}];
 const themeGet=()=>{try{const t=localStorage.getItem("theme");return THEMES.includes(t)?t:"auto"}catch(e){return "auto"}};
-const BAR={light:"#f5f5f6",dark:"#141414"};  // status bar colour of the installed app = page background
+const BAR={light:"#fcfcfc",dark:"#09090b"};  // status bar colour of the installed app = page background
 function themeSet(t){
   try{localStorage.setItem("theme",t)}catch(e){}
   themeApply(t);
